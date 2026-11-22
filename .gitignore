@@ -52,6 +52,9 @@ konzept.md
 KONZEPT_*.md
 docs/
 
+# Local clone of the GitHub wiki (separate repo: SolsticeHub.wiki.git)
+wiki/
+
 # Claude Code internal (do not publish — see CLAUDE_GUIDE.md 3.4 / GIT_WORKFLOW_GUIDE.md 1.9)
 CLAUDE.md
 CLAUDE_GUIDE.md
