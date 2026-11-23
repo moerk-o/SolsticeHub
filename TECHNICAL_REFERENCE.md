@@ -1,7 +1,7 @@
 # Technical Reference: SolsticeHub
 
-**Version:** 2.1.0
-**Stand:** August 2026
+**Version:** 2.1.1
+**Stand:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
 **Translations:** English (fallback), German, Dutch
@@ -246,6 +246,12 @@ the integration directly from `custom_components/solsticehub` — see the ADR in
 "should never happen" fallback lines in `calculations.py` are unreachable by
 construction and are the only intentional coverage gaps.
 
+The tests use `pytest-homeassistant`, the official test package published from
+the Home Assistant core repository. Its version is the Home Assistant version it
+tests against (`requirements-test.txt`), so both are upgraded together; it needs
+Python 3.14. It replaced the community package
+`pytest-homeassistant-custom-component`, which stopped at Home Assistant 2026.10.4.
+
 ### 5.10 ADR: Device-type architecture
 
 **Decision:** Each config entry creates one device with its own coordinator,
@@ -315,8 +321,10 @@ sync script. `conftest.py` drops the cached top-level `custom_components` module
 so Home Assistant re-resolves it as a namespace package including the project's
 directory.
 
-**Context:** `pytest-homeassistant-custom-component` ships its own
-`testing_config/custom_components`, which gets cached as the top-level
+**Context:** The test package ships its own
+`testing_config/custom_components` (`pytest-homeassistant-custom-component`
+when this was decided, and its successor `pytest-homeassistant` as well),
+which gets cached as the top-level
 `custom_components` module, so HA could not find `solsticehub`. The
 TESTING_GUIDE's `tests/custom_components` copy pattern also splits coverage
 across two locations (the copy executes, the source is measured → 0%).
@@ -327,8 +335,8 @@ also removes the sync-drift risk the copy pattern warns about.
 
 **Consequences:** This is a deliberate deviation from TESTING_GUIDE §3.7.1 (no
 `tests/custom_components/`, no `sync_and_test.sh`). The rationale is the cache
-collision above; the guide's mechanism does not work cleanly with this plugin
-version for this project.
+collision above; the guide's mechanism does not work cleanly with these test
+packages for this project.
 
 ### 5.14 ADR: Naming and language handling
 
@@ -390,6 +398,7 @@ changelog for the v2.x line; v1.x history is archived in RELEASENOTES_v1.md.
 
 | Doc version | Date | Change |
 |-------------|------|--------|
+| 2.1.1 | November 2026 | §5.9, §5.13: tests moved to the official `pytest-homeassistant` package (Python 3.14); ADR 5.13 still applies |
 | 2.1.0 | August 2026 | Naming styles: translation-key switching for Cross-Quarter/Chinese enum sensors (issue #10 fix) |
 | 2.0.0 | June 2026 | Rewrite for SolsticeHub: device-type architecture, Cross-Quarter & Chinese calendars, shared base data, ADRs, domain rename, test-loading deviation |
 | 1.5.0 | December 2025 | Final Solstice Season (v1.x) reference |
