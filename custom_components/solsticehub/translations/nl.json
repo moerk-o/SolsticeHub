@@ -6,6 +6,9 @@
         "description": "Stel een op de zon gebaseerd kalendersysteem in",
         "data": {
           "device_type": "Apparaattype"
+        },
+        "data_description": {
+          "device_type": "De kalender: de vier seizoenen, het Keltische jaarwiel of de Chinese zonnetermijnen."
         }
       },
       "four_seasons": {
@@ -14,6 +17,10 @@
         "data": {
           "hemisphere": "Halfrond",
           "mode": "Berekeningsmodus"
+        },
+        "data_description": {
+          "hemisphere": "Op het zuidelijk halfrond zijn de seizoenen omgekeerd. Vooraf ingevuld op basis van de locatie van je huis.",
+          "mode": "Astronomisch: de seizoenen beginnen bij de dag-en-nachteveningen en zonnewendes, de datum verschuift elk jaar iets. Meteorologisch: de seizoenen beginnen altijd op 1 maart, juni, september en december."
         }
       },
       "cross_quarter": {
@@ -22,6 +29,10 @@
         "data": {
           "mode": "Berekeningsmodus",
           "naming": "Naamstijl"
+        },
+        "data_description": {
+          "mode": "Astronomisch: de feesten tussen de zonnewendes en dag-en-nachteveningen vallen precies halverwege, een paar dagen na het begin van de maand. Traditioneel: Imbolc, Beltane, Lughnasadh en Samhain vallen altijd op 1 februari, mei, augustus en november.",
+          "naming": "Hoe de feesten worden weergegeven. Systeemtaal: beschrijvende namen zoals \"Winterzonnewende\" of \"Winter-tussendag\". Keltische namen: Yule, Imbolc, Beltane enzovoort."
         }
       },
       "chinese": {
@@ -30,6 +41,10 @@
         "data": {
           "scope": "Omvang",
           "naming": "Naamstijl"
+        },
+        "data_description": {
+          "scope": "Alle 24: ongeveer elke 15 dagen een nieuwe termijn. Alleen 8 hoofdtermijnen: het begin van de seizoenen plus de zonnewendes en dag-en-nachteveningen, ongeveer elke 45 dagen.",
+          "naming": "Hoe de termijnen worden weergegeven. Systeemtaal: beschrijvende namen zoals \"Begin van de Lente\" of \"Regenwater\". Pinyin: Lìchūn, Yǔshuǐ enzovoort. Hanzi: 立春, 雨水 enzovoort."
         }
       }
     }
