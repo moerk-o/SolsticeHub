@@ -10,8 +10,7 @@ project_root = os.path.dirname(os.path.dirname(__file__))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-# Use the pytest-homeassistant-custom-component plugin
-pytest_plugins = "pytest_homeassistant_custom_component"
+# The pytest-homeassistant plugin loads itself, so it is not listed here.
 
 
 @pytest.fixture(autouse=True)

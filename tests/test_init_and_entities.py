@@ -13,7 +13,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components"))
 
@@ -110,7 +110,9 @@ async def test_device_model_stays_english_on_german_system(hass: HomeAssistant) 
             "mode": "astronomical",
         },
     )
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device.model == "Four Seasons (Astronomical)"
 
 
