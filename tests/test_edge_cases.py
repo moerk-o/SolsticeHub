@@ -222,3 +222,16 @@ def test_chinese_sensor_none_data() -> None:
     assert sensor.native_value is None
     assert sensor.extra_state_attributes is None
     assert sensor.icon == descriptions[0].icon
+
+
+def test_solar_longitude_is_an_angle_with_one_decimal() -> None:
+    """Solar longitude uses the angle state class (circular mean) and one decimal."""
+    from homeassistant.components.sensor import SensorStateClass
+
+    from solsticehub.base_sensor import make_base_sensor_descriptions
+    from solsticehub.sensor import SolsticeHubSensorEntityDescription
+
+    longitude = make_base_sensor_descriptions(SolsticeHubSensorEntityDescription)[0]
+    assert longitude.key == "solar_longitude"
+    assert longitude.state_class == SensorStateClass.MEASUREMENT_ANGLE
+    assert longitude.suggested_display_precision == 1
