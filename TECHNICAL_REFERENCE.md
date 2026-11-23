@@ -1,6 +1,6 @@
 # Technical Reference: SolsticeHub
 
-**Version:** 2.1.1
+**Version:** 2.2.0
 **Stand:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
@@ -200,7 +200,7 @@ custom_components/solsticehub/
 ├── base_sensor.py               # shared base-data sensor descriptions (factory)
 ├── cross_quarter_sensor.py
 ├── chinese_sensor.py
-├── brand/                       # local brand images (icon/logo)
+├── brand/                       # local brand images (icon.png, icon@2x.png)
 └── translations/                # en, de, nl
 ```
 
@@ -211,6 +211,12 @@ local midnight (interval recomputed each run) and additionally schedule a
 one-shot update at the exact next change moment via `async_track_point_in_time`.
 Calculations run in the executor. `async_unload` cancels the pending event
 listener.
+
+Each coordinator is constructed with its config entry and stored in
+`entry.runtime_data` (typed as `SolsticeHubConfigEntry` in `__init__.py`), so
+Home Assistant drops it with the entry; the sensor platform reads it from
+there. The platform sets `PARALLEL_UPDATES = 0`: entities only read coordinator
+data.
 
 ### 5.4 Device Registration
 
@@ -226,7 +232,9 @@ All times are computed and stored in UTC; Home Assistant converts for display.
 
 Brand images are bundled locally in `custom_components/solsticehub/brand/`
 (supported since Home Assistant 2026.3), so no `home-assistant/brands` PR is
-needed for the new domain.
+needed for the new domain. Only `icon.png` (256²) and `icon@2x.png` (512²) are
+shipped; a square logo is left out on purpose, Home Assistant falls back to the
+icon for it.
 
 ### 5.7 Translations
 
@@ -235,8 +243,14 @@ needed for the new domain.
 ### 5.8 manifest.json
 
 `domain=solsticehub`, `integration_type=service`, `iot_class=calculated`,
-`requirements=["ephem>=4.1.0"]`. Keys after `domain`/`name` are alphabetical
-(hassfest).
+`requirements=["ephem>=4.1.0"]`, `categories=["weather_alerts",
+"helpers.calculate_value"]` (the "Add integration" dialog groups integrations
+by category since Home Assistant 2026.11; next to Sun/Moon first, next to
+Season second). Keys after `domain`/`name` are alphabetical (hassfest).
+
+`hacs.json` sets `homeassistant: 2025.4.0` as the minimum version:
+`SensorStateClass.MEASUREMENT_ANGLE`, used for `solar_longitude`, exists since
+2025.4. Raise it whenever a newer Home Assistant API is adopted.
 
 ### 5.9 Testing
 
@@ -398,6 +412,7 @@ changelog for the v2.x line; v1.x history is archived in RELEASENOTES_v1.md.
 
 | Doc version | Date | Change |
 |-------------|------|--------|
+| 2.2.0 | November 2026 | §5.3: coordinators in `entry.runtime_data`, `PARALLEL_UPDATES`; §5.6: no logo; §5.8: manifest categories, minimum HA 2025.4 (angle state class for solar longitude) |
 | 2.1.1 | November 2026 | §5.9, §5.13: tests moved to the official `pytest-homeassistant` package (Python 3.14); ADR 5.13 still applies |
 | 2.1.0 | August 2026 | Naming styles: translation-key switching for Cross-Quarter/Chinese enum sensors (issue #10 fix) |
 | 2.0.0 | June 2026 | Rewrite for SolsticeHub: device-type architecture, Cross-Quarter & Chinese calendars, shared base data, ADRs, domain rename, test-loading deviation |

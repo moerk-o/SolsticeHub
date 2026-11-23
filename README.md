@@ -37,6 +37,8 @@ trend change (the next solstice), and a diagnostic solar-longitude sensor
 
 ## Installation
 
+Requires Home Assistant 2025.4 or newer.
+
 ### HACS (recommended)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=moerk-o&repository=SolsticeHub)
@@ -106,7 +108,7 @@ extra ones per entity. I'm always open to suggestions for improvement.
 |--------|------|-------------|
 | `daylight_trend` | enum | `days_getting_longer` / `days_getting_shorter` / `solstice_today` |
 | `next_daylight_trend_change` | timestamp | The next solstice (turning point of the trend) |
-| `solar_longitude` | measurement (°) | Ecliptic longitude of the Sun (diagnostic, disabled by default) |
+| `solar_longitude` | angle (°) | Ecliptic longitude of the Sun (diagnostic, disabled by default) |
 
 ### Four Seasons
 
