@@ -62,6 +62,9 @@ from .coordinator import SolsticeHubCoordinator
 from .cross_quarter_sensor import CROSS_QUARTER_SENSOR_DESCRIPTIONS, CrossQuarterSensor
 from .device import device_model, english_object_id
 
+# Entities only read coordinator data; nothing to throttle.
+PARALLEL_UPDATES = 0
+
 # Load version from manifest.json
 MANIFEST = json.loads((Path(__file__).parent / "manifest.json").read_text())
 VERSION = MANIFEST["version"]
