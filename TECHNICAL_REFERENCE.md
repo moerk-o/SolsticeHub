@@ -1,6 +1,6 @@
 # Technical Reference: SolsticeHub
 
-**Version:** 2.2.0
+**Version:** 2.3.0
 **Stand:** November 2026
 **Target Platform:** Home Assistant Custom Integration
 **Development Language:** English (code, comments, variables)
@@ -228,6 +228,20 @@ software version from `manifest.json`.
 
 All times are computed and stored in UTC; Home Assistant converts for display.
 
+Two kinds of events differ in what "when" means:
+
+- **Astronomical events** (equinoxes, solstices, astronomical cross-quarters,
+  solar terms) are exact instants, the same everywhere. They are used as
+  computed, in UTC.
+- **Fixed calendar dates** (meteorological season starts, traditional
+  cross-quarter festivals on 1 February/May/August/November) mean the whole
+  local day. They start at midnight in the Home Assistant time zone
+  (`calculations.local_midnight`, built on `dt_util.start_of_local_day`) and
+  are then stored as UTC. On a day without a local midnight (DST starting at
+  00:00) they start at the first instant of that day. Before v2.1 they were
+  taken as 00:00 UTC, so users outside UTC saw them switch at the wrong hour
+  (issue #14).
+
 ### 5.6 Brands
 
 Brand images are bundled locally in `custom_components/solsticehub/brand/`
@@ -412,6 +426,7 @@ changelog for the v2.x line; v1.x history is archived in RELEASENOTES_v1.md.
 
 | Doc version | Date | Change |
 |-------------|------|--------|
+| 2.3.0 | November 2026 | §5.5: fixed calendar dates start at local midnight, astronomical events stay exact UTC instants (issue #14) |
 | 2.2.0 | November 2026 | §5.3: coordinators in `entry.runtime_data`, `PARALLEL_UPDATES`; §5.6: no logo; §5.8: manifest categories, minimum HA 2025.4 (angle state class for solar longitude) |
 | 2.1.1 | November 2026 | §5.9, §5.13: tests moved to the official `pytest-homeassistant` package (Python 3.14); ADR 5.13 still applies |
 | 2.1.0 | August 2026 | Naming styles: translation-key switching for Cross-Quarter/Chinese enum sensors (issue #10 fix) |

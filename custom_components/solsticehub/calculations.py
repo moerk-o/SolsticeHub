@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import TypedDict
 
 import ephem
+from homeassistant.util import dt as dt_util
 
 from .const import (
     HEMISPHERE_NORTHERN,
@@ -178,6 +179,17 @@ def get_astronomical_events(year: int) -> AstronomicalEvents:
     )
 
 
+def local_midnight(year: int, month: int, day: int) -> datetime:
+    """Return the start of a calendar day in Home Assistant's time zone, as UTC.
+
+    Fixed calendar dates (meteorological seasons, traditional festivals) mean
+    the whole local day, so they start at local midnight, not at 00:00 UTC.
+    On a day without a local midnight (DST starting at 00:00) this is the
+    first instant of that day.
+    """
+    return dt_util.start_of_local_day(date(year, month, day)).astimezone(timezone.utc)
+
+
 def calculate_days_until(target_date: date, reference_date: date) -> int:
     """Calculate days until a target date.
 
@@ -283,8 +295,9 @@ def determine_current_season_astronomical(
 def get_meteorological_events(year: int, hemisphere: str) -> AstronomicalEvents:
     """Get meteorological season start dates for a given year.
 
-    Returns fixed calendar dates (1st of month) at 00:00 UTC for each season.
-    Uses the same key structure as astronomical events for compatibility.
+    Returns fixed calendar dates (1st of month) at local midnight for each
+    season, stored as UTC. Uses the same key structure as astronomical events
+    for compatibility.
 
     Args:
         year: The year to get dates for.
@@ -310,10 +323,10 @@ def get_meteorological_events(year: int, hemisphere: str) -> AstronomicalEvents:
         december_month, december_day = seasons[SEASON_SUMMER]
 
     return AstronomicalEvents(
-        march_equinox=datetime(year, march_month, march_day, 0, 0, 0, tzinfo=timezone.utc),
-        june_solstice=datetime(year, june_month, june_day, 0, 0, 0, tzinfo=timezone.utc),
-        september_equinox=datetime(year, september_month, september_day, 0, 0, 0, tzinfo=timezone.utc),
-        december_solstice=datetime(year, december_month, december_day, 0, 0, 0, tzinfo=timezone.utc),
+        march_equinox=local_midnight(year, march_month, march_day),
+        june_solstice=local_midnight(year, june_month, june_day),
+        september_equinox=local_midnight(year, september_month, september_day),
+        december_solstice=local_midnight(year, december_month, december_day),
     )
 
 
@@ -326,12 +339,12 @@ def determine_current_season_meteorological(hemisphere: str, now: datetime) -> s
 
     Args:
         hemisphere: Either 'northern' or 'southern'.
-        now: Current datetime.
+        now: Current datetime (UTC); the local calendar month decides.
 
     Returns:
         Current season as string (spring, summer, autumn, winter).
     """
-    month = now.month
+    month = dt_util.as_local(now).month
     seasons = METEOROLOGICAL_SEASONS[hemisphere]
 
     season_starts = [(seasons[s][0], s) for s in seasons]
@@ -829,17 +842,17 @@ def get_cross_quarter_events_traditional(year: int) -> CrossQuarterEvents:
     # Get the four main events from existing calculation
     astro_events = get_astronomical_events(year)
 
-    # Traditional dates are at midnight UTC
+    # Traditional dates start at local midnight (stored as UTC)
     events = CrossQuarterEvents(
         ostara=astro_events["march_equinox"],
         litha=astro_events["june_solstice"],
         mabon=astro_events["september_equinox"],
         yule=astro_events["december_solstice"],
         # Traditional fixed dates
-        imbolc=datetime(year, 2, 1, 0, 0, 0, tzinfo=timezone.utc),
-        beltane=datetime(year, 5, 1, 0, 0, 0, tzinfo=timezone.utc),
-        lughnasadh=datetime(year, 8, 1, 0, 0, 0, tzinfo=timezone.utc),
-        samhain=datetime(year, 11, 1, 0, 0, 0, tzinfo=timezone.utc),
+        imbolc=local_midnight(year, 2, 1),
+        beltane=local_midnight(year, 5, 1),
+        lughnasadh=local_midnight(year, 8, 1),
+        samhain=local_midnight(year, 11, 1),
     )
 
     return events
