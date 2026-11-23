@@ -1,8 +1,9 @@
-"""Fixed calendar dates follow the Home Assistant time zone (issue #14).
+"""Dates follow the Home Assistant time zone, not UTC.
 
-Meteorological seasons and traditional cross-quarter festivals start at local
-midnight, not at 00:00 UTC. Each case freezes a UTC instant and checks what the
-sensors report in a given time zone.
+Fixed calendar dates (meteorological seasons, traditional festivals) start at
+local midnight (issue #14), and day counters compare local calendar days
+(issue #15). Each case freezes a UTC instant and checks what the sensors report
+in a given time zone.
 """
 
 import sys
@@ -85,3 +86,60 @@ async def test_local_midnight_on_a_day_without_midnight(hass: HomeAssistant) -> 
     await hass.config.async_set_time_zone("America/Santiago")
     assert calc.local_midnight(2027, 9, 5) == datetime(2027, 9, 5, 4, tzinfo=timezone.utc)
     assert calc.local_midnight(2027, 9, 4) == datetime(2027, 9, 4, 4, tzinfo=timezone.utc)
+
+
+# --------------------------------------------------------------------------- #
+# Day counters use the local calendar date (issue #15)
+# --------------------------------------------------------------------------- #
+
+ASTRO_NORTH = {**MET_NORTH, "name": "Astro N", "mode": "astronomical"}
+CQ_ASTRO = {**CQ_TRADITIONAL, "name": "CQ Astro", "mode": "astronomical"}
+CHINESE_24 = {
+    "name": "Chinese",
+    "device_type": "chinese",
+    "hemisphere": "northern",
+    "scope": "all_24",
+    "naming": "system",
+}
+
+
+async def test_days_until_counts_local_calendar_days(hass: HomeAssistant) -> None:
+    """Berlin, 5 Mar 2027 00:00:30 local (still 4 Mar in UTC): 15 days to the equinox on 20 Mar."""
+    entry = await _setup(hass, "Europe/Berlin", ASTRO_NORTH, "2027-03-04 23:00:30+00:00")
+    assert _state(hass, entry, "spring_equinox").attributes["days_until"] == 15
+
+
+@pytest.mark.parametrize(
+    ("frozen_utc", "trend"),
+    [
+        ("2027-06-20 22:00:30+00:00", "solstice_today"),  # 21 Jun 00:00:30 Berlin, solstice day
+        ("2027-06-21 22:00:30+00:00", "days_getting_shorter"),  # 22 Jun 00:00:30 Berlin
+    ],
+)
+async def test_solstice_today_follows_local_date(hass: HomeAssistant, frozen_utc, trend) -> None:
+    entry = await _setup(hass, "Europe/Berlin", ASTRO_NORTH, frozen_utc)
+    assert _state(hass, entry, "daylight_trend").state == trend
+
+
+async def test_period_age_counts_local_calendar_days(hass: HomeAssistant) -> None:
+    """Tokyo, 10 Nov 2027 00:00:30 local: Samhain started 8 Nov 10:01 local, so day 2."""
+    entry = await _setup(hass, "Asia/Tokyo", CQ_ASTRO, "2027-11-09 15:00:30+00:00")
+    period = _state(hass, entry, "current_period")
+    assert period.state == "samhain"
+    assert period.attributes["period_age"] == 2
+
+
+async def test_term_age_and_days_until_count_local_calendar_days(hass: HomeAssistant) -> None:
+    """Tokyo, 10 Nov 2027: Lidong since 8 Nov local (day 2), Xiaoxue on 23 Nov local (13 days)."""
+    entry = await _setup(hass, "Asia/Tokyo", CHINESE_24, "2027-11-09 15:00:30+00:00")
+    term = _state(hass, entry, "current_term")
+    assert term.state == "lidong"
+    assert term.attributes["term_age"] == 2
+    assert _state(hass, entry, "next_term_change").attributes["days_until"] == 13
+
+
+async def test_last_start_is_the_local_date(hass: HomeAssistant) -> None:
+    """New York: the 2026 autumn equinox (23 Sep 00:05 UTC) happened on 22 Sep local time."""
+    entry = await _setup(hass, "America/New_York", ASTRO_NORTH, "2026-10-01 12:00:00+00:00")
+    assert _state(hass, entry, "autumn_equinox").attributes["last_start"] == "2026-09-22"
+

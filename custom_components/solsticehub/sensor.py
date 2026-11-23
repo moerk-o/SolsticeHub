@@ -33,7 +33,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import SolsticeHubConfigEntry
 from .base_sensor import make_base_sensor_descriptions
-from .calculations import SeasonData
+from .calculations import SeasonData, local_date
 from .chinese_sensor import ChineseSolarTermsSensor, get_chinese_sensor_descriptions
 from .const import (
     CONF_DEVICE_TYPE,
@@ -106,7 +106,7 @@ FOUR_SEASONS_SENSOR_DESCRIPTIONS: tuple[SolsticeHubSensorEntityDescription, ...]
         value_fn=lambda data: data["spring_equinox"],
         extra_state_attributes_fn=lambda data: {
             "days_until": data["days_until_spring"],
-            "last_start": data["previous_spring_equinox"].date().isoformat(),
+            "last_start": local_date(data["previous_spring_equinox"]).isoformat(),
         },
     ),
     SolsticeHubSensorEntityDescription(
@@ -117,7 +117,7 @@ FOUR_SEASONS_SENSOR_DESCRIPTIONS: tuple[SolsticeHubSensorEntityDescription, ...]
         value_fn=lambda data: data["summer_solstice"],
         extra_state_attributes_fn=lambda data: {
             "days_until": data["days_until_summer"],
-            "last_start": data["previous_summer_solstice"].date().isoformat(),
+            "last_start": local_date(data["previous_summer_solstice"]).isoformat(),
         },
     ),
     SolsticeHubSensorEntityDescription(
@@ -128,7 +128,7 @@ FOUR_SEASONS_SENSOR_DESCRIPTIONS: tuple[SolsticeHubSensorEntityDescription, ...]
         value_fn=lambda data: data["autumn_equinox"],
         extra_state_attributes_fn=lambda data: {
             "days_until": data["days_until_autumn"],
-            "last_start": data["previous_autumn_equinox"].date().isoformat(),
+            "last_start": local_date(data["previous_autumn_equinox"]).isoformat(),
         },
     ),
     SolsticeHubSensorEntityDescription(
@@ -139,7 +139,7 @@ FOUR_SEASONS_SENSOR_DESCRIPTIONS: tuple[SolsticeHubSensorEntityDescription, ...]
         value_fn=lambda data: data["winter_solstice"],
         extra_state_attributes_fn=lambda data: {
             "days_until": data["days_until_winter"],
-            "last_start": data["previous_winter_solstice"].date().isoformat(),
+            "last_start": local_date(data["previous_winter_solstice"]).isoformat(),
         },
     ),
     SolsticeHubSensorEntityDescription(

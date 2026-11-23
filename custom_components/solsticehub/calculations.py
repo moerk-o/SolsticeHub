@@ -190,6 +190,15 @@ def local_midnight(year: int, month: int, day: int) -> datetime:
     return dt_util.start_of_local_day(date(year, month, day)).astimezone(timezone.utc)
 
 
+def local_date(moment: datetime) -> date:
+    """Return the calendar date of a UTC instant in Home Assistant's time zone.
+
+    Day counters ("days until", "age") compare calendar days as the user
+    sees them, so both "today" and the event must be taken as local dates.
+    """
+    return dt_util.as_local(moment).date()
+
+
 def calculate_days_until(target_date: date, reference_date: date) -> int:
     """Calculate days until a target date.
 
@@ -376,9 +385,9 @@ def calculate_daylight_trend(
     Returns:
         Trend state (days_getting_longer, days_getting_shorter, solstice_today).
     """
-    today = now.date()
+    today = local_date(now)
 
-    if today == june_solstice.date() or today == december_solstice.date():
+    if today == local_date(june_solstice) or today == local_date(december_solstice):
         return TREND_SOLSTICE
 
     if now < june_solstice:
@@ -567,11 +576,11 @@ def calculate_season_data(hemisphere: str, mode: str, now: datetime) -> SeasonDa
         mapping[SEASON_WINTER], current_events, previous_events, now
     )
 
-    today = now.date()
-    days_until_spring = calculate_days_until(spring_event.date(), today)
-    days_until_summer = calculate_days_until(summer_event.date(), today)
-    days_until_autumn = calculate_days_until(autumn_event.date(), today)
-    days_until_winter = calculate_days_until(winter_event.date(), today)
+    today = local_date(now)
+    days_until_spring = calculate_days_until(local_date(spring_event), today)
+    days_until_summer = calculate_days_until(local_date(summer_event), today)
+    days_until_autumn = calculate_days_until(local_date(autumn_event), today)
+    days_until_winter = calculate_days_until(local_date(winter_event), today)
 
     # Base data (solar_longitude + daylight trend) is shared with all calendars
     base = calculate_base_data(hemisphere, now)
@@ -579,12 +588,12 @@ def calculate_season_data(hemisphere: str, mode: str, now: datetime) -> SeasonDa
     next_season_change, next_season_change_event_type = get_next_season_change(
         current_season, hemisphere, current_events, next_events, now
     )
-    days_until_season_change = calculate_days_until(next_season_change.date(), today)
+    days_until_season_change = calculate_days_until(local_date(next_season_change), today)
 
     current_season_start = get_current_season_start(
         current_season, hemisphere, current_events, previous_events, now
     )
-    season_age = (today - current_season_start.date()).days
+    season_age = (today - local_date(current_season_start)).days
 
     # Calculate season progress as percentage (0.0 - 100.0)
     season_duration = season_age + days_until_season_change
@@ -630,7 +639,7 @@ def calculate_base_data(hemisphere: str, now: datetime) -> BaseData:
         Dictionary containing all base device sensor data.
     """
     year = now.year
-    today = now.date()
+    today = local_date(now)
 
     # Calculate solar longitude (global, hemisphere-independent)
     solar_longitude = calculate_solar_longitude(now)
@@ -660,7 +669,7 @@ def calculate_base_data(hemisphere: str, now: datetime) -> BaseData:
     next_trend_change, next_trend_event_type = get_next_solstice(
         hemisphere, now, astronomical_events, astronomical_events_next
     )
-    days_until_trend_change = calculate_days_until(next_trend_change.date(), today)
+    days_until_trend_change = calculate_days_until(local_date(next_trend_change), today)
 
     return BaseData(
         solar_longitude=solar_longitude,
@@ -948,7 +957,7 @@ def calculate_cross_quarter_data(
         Dictionary containing all Cross-Quarter calendar sensor data.
     """
     year = now.year
-    today = now.date()
+    today = local_date(now)
 
     # Get events based on mode
     if mode == MODE_ASTRONOMICAL:
@@ -968,13 +977,13 @@ def calculate_cross_quarter_data(
         current_period, period_start = determine_current_celtic_period(now, prev_events)
 
     # Calculate period age
-    period_age = (today - period_start.date()).days
+    period_age = (today - local_date(period_start)).days
 
     # Get next event
     next_change, next_event_type = get_next_cross_quarter_event(
         now, current_events, next_events
     )
-    days_until_next = calculate_days_until(next_change.date(), today)
+    days_until_next = calculate_days_until(local_date(next_change), today)
 
     # Build events dict with next occurrences
     events_dict = {}
@@ -1186,7 +1195,7 @@ def calculate_chinese_solar_terms_data(
         current_term_start = all_events[-1][1]
 
     # Calculate term age
-    term_age = (now - current_term_start).days
+    term_age = (local_date(now) - local_date(current_term_start)).days
 
     # Find next term change
     next_change = None
@@ -1203,7 +1212,7 @@ def calculate_chinese_solar_terms_data(
         next_change = next_events[term_list[0]]
         next_event_type = term_list[0]
 
-    days_until_next = (next_change - now).days
+    days_until_next = calculate_days_until(local_date(next_change), local_date(now))
 
     # Build events dict with next occurrences (rolling)
     events_dict: dict[str, datetime] = {}
