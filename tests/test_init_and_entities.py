@@ -110,7 +110,9 @@ async def test_device_model_stays_english_on_german_system(hass: HomeAssistant) 
             "mode": "astronomical",
         },
     )
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device.model == "Four Seasons (Astronomical)"
 
 
