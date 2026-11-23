@@ -6,6 +6,9 @@
         "description": "Set up a sun-based calendar system",
         "data": {
           "device_type": "Device Type"
+        },
+        "data_description": {
+          "device_type": "The calendar: the four seasons, the Celtic wheel of the year, or the Chinese solar terms."
         }
       },
       "four_seasons": {
@@ -14,6 +17,10 @@
         "data": {
           "hemisphere": "Hemisphere",
           "mode": "Calculation mode"
+        },
+        "data_description": {
+          "hemisphere": "In the southern hemisphere the seasons are reversed. Pre-filled from your home location.",
+          "mode": "Astronomical: seasons start at the equinoxes and solstices, the date shifts slightly each year. Meteorological: seasons always start on 1 March, June, September and December."
         }
       },
       "cross_quarter": {
@@ -22,6 +29,10 @@
         "data": {
           "mode": "Calculation mode",
           "naming": "Naming style"
+        },
+        "data_description": {
+          "mode": "Astronomical: the festivals between the solstices and equinoxes fall exactly halfway between them, a few days into the month. Traditional: Imbolc, Beltane, Lughnasadh and Samhain are always on 1 February, May, August and November.",
+          "naming": "How the festivals are shown. System language: descriptive names such as \"Winter Solstice\" or \"Winter Cross-Quarter\". Celtic names: Yule, Imbolc, Beltane and so on."
         }
       },
       "chinese": {
@@ -30,6 +41,10 @@
         "data": {
           "scope": "Scope",
           "naming": "Naming style"
+        },
+        "data_description": {
+          "scope": "All 24: a new term about every 15 days. 8 major terms only: the starts of the seasons plus the solstices and equinoxes, about every 45 days.",
+          "naming": "How the terms are shown. System language: descriptive names such as \"Start of Spring\" or \"Rain Water\". Pinyin: Lìchūn, Yǔshuǐ and so on. Hanzi: 立春, 雨水 and so on."
         }
       }
     }

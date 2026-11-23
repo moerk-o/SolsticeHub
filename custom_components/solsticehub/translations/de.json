@@ -6,6 +6,9 @@
         "description": "Sonnenbasiertes Kalendersystem einrichten",
         "data": {
           "device_type": "Gerätetyp"
+        },
+        "data_description": {
+          "device_type": "Der Kalender: die vier Jahreszeiten, das keltische Jahresrad oder die chinesischen Sonnenterme."
         }
       },
       "four_seasons": {
@@ -14,6 +17,10 @@
         "data": {
           "hemisphere": "Hemisphäre",
           "mode": "Berechnungsmodus"
+        },
+        "data_description": {
+          "hemisphere": "Auf der Südhalbkugel sind die Jahreszeiten vertauscht. Vorausgefüllt aus dem Standort deines Zuhauses.",
+          "mode": "Astronomisch: Die Jahreszeiten beginnen an den Tagundnachtgleichen und Sonnenwenden, das Datum verschiebt sich jedes Jahr leicht. Kalendarisch: Sie beginnen immer am 1. März, Juni, September und Dezember."
         }
       },
       "cross_quarter": {
@@ -22,6 +29,10 @@
         "data": {
           "mode": "Berechnungsmodus",
           "naming": "Benennung"
+        },
+        "data_description": {
+          "mode": "Astronomisch: Die Feste zwischen Sonnenwenden und Tagundnachtgleichen liegen genau in deren Mitte, einige Tage nach Monatsbeginn. Traditionell: Imbolc, Beltane, Lughnasadh und Samhain sind immer am 1. Februar, Mai, August und November.",
+          "naming": "Wie die Feste angezeigt werden. Systemsprache: beschreibend, zum Beispiel „Wintersonnenwende“ oder „Winter-Zwischentag“. Keltische Namen: Yule, Imbolc, Beltane usw."
         }
       },
       "chinese": {
@@ -30,6 +41,10 @@
         "data": {
           "scope": "Umfang",
           "naming": "Benennung"
+        },
+        "data_description": {
+          "scope": "Alle 24: etwa alle 15 Tage ein neuer Term. Nur 8 Hauptterme: die Jahreszeitenanfänge sowie Sonnenwenden und Tagundnachtgleichen, etwa alle 45 Tage.",
+          "naming": "Wie die Terme angezeigt werden. Systemsprache: beschreibend, zum Beispiel „Frühlingsbeginn“ oder „Regenwasser“. Pinyin: Lìchūn, Yǔshuǐ usw. Hanzi: 立春, 雨水 usw."
         }
       }
     }
