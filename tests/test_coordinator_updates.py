@@ -1,92 +1,21 @@
 """Tests for coordinator update mechanisms.
 
 This module tests:
-1. _calculate_time_until_midnight() - midnight synchronization
-2. Event-based updates with async_track_point_in_time
-3. async_unload() cleanup of event listeners
+1. Event-based updates with async_track_point_in_time
+2. async_unload() cleanup of event listeners
+
+The daily refresh at local midnight is covered in test_edge_cases.py and
+test_local_dates.py.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
-
-from freezegun import freeze_time
 
 # Add parent directory to path for imports
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components"))
-
-from solsticehub.coordinator import _calculate_time_until_midnight
-
-
-class TestCalculateTimeUntilMidnight:
-    """Tests for _calculate_time_until_midnight() function."""
-
-    @freeze_time("2026-02-15 10:00:00")
-    def test_morning_time_until_midnight(self):
-        """At 10:00, should be ~14 hours until midnight."""
-        with patch("solsticehub.coordinator.dt_util") as mock_dt:
-            # Mock local time
-            mock_dt.now.return_value = datetime(2026, 2, 15, 10, 0, 0)
-
-            result = _calculate_time_until_midnight()
-
-            # Should be 14 hours until midnight
-            assert result == timedelta(hours=14)
-
-    @freeze_time("2026-02-15 18:30:00")
-    def test_evening_time_until_midnight(self):
-        """At 18:30, should be 5.5 hours until midnight."""
-        with patch("solsticehub.coordinator.dt_util") as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 2, 15, 18, 30, 0)
-
-            result = _calculate_time_until_midnight()
-
-            assert result == timedelta(hours=5, minutes=30)
-
-    @freeze_time("2026-02-15 23:30:00")
-    def test_late_night_time_until_midnight(self):
-        """At 23:30, should be 30 minutes until midnight."""
-        with patch("solsticehub.coordinator.dt_util") as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 2, 15, 23, 30, 0)
-
-            result = _calculate_time_until_midnight()
-
-            assert result == timedelta(minutes=30)
-
-    @freeze_time("2026-02-15 23:59:30")
-    def test_very_close_to_midnight_uses_minimum(self):
-        """At 23:59:30, less than 1 minute to midnight, should return 24h."""
-        with patch("solsticehub.coordinator.dt_util") as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 2, 15, 23, 59, 30)
-
-            result = _calculate_time_until_midnight()
-
-            # Should fallback to 24 hours (1 day) as minimum
-            assert result == timedelta(days=1)
-
-    @freeze_time("2026-02-15 00:00:30")
-    def test_just_after_midnight(self):
-        """At 00:00:30, should be almost 24 hours until next midnight."""
-        with patch("solsticehub.coordinator.dt_util") as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 2, 15, 0, 0, 30)
-
-            result = _calculate_time_until_midnight()
-
-            # Should be 23:59:30 until next midnight
-            expected = timedelta(hours=23, minutes=59, seconds=30)
-            assert result == expected
-
-    @freeze_time("2026-02-15 12:00:00")
-    def test_noon_time_until_midnight(self):
-        """At noon, should be exactly 12 hours until midnight."""
-        with patch("solsticehub.coordinator.dt_util") as mock_dt:
-            mock_dt.now.return_value = datetime(2026, 2, 15, 12, 0, 0)
-
-            result = _calculate_time_until_midnight()
-
-            assert result == timedelta(hours=12)
 
 
 class TestEventScheduling:
@@ -191,11 +120,13 @@ class TestAsyncUnload:
 
         with patch.object(SolsticeHubCoordinator, "__init__", lambda self, h, c: None):
             coordinator = SolsticeHubCoordinator.__new__(SolsticeHubCoordinator)
+            coordinator._unsub_midnight = MagicMock()
             coordinator._unsub_event = mock_unsub
 
             coordinator.async_unload()
 
-            # Listener should be cancelled
+            # Both listeners should be cancelled
+            coordinator._unsub_midnight.assert_called_once()
             mock_unsub.assert_called_once()
             # Reference should be cleared
             assert coordinator._unsub_event is None
@@ -206,6 +137,7 @@ class TestAsyncUnload:
 
         with patch.object(SolsticeHubCoordinator, "__init__", lambda self, h, c: None):
             coordinator = SolsticeHubCoordinator.__new__(SolsticeHubCoordinator)
+            coordinator._unsub_midnight = MagicMock()
             coordinator._unsub_event = None
 
             # Should not raise any exception
