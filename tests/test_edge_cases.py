@@ -1,7 +1,7 @@
 """Edge-case and unit tests to close coverage gaps.
 
 Covers meteorological southern-hemisphere branches, the solstice-day trend,
-coordinator event/unload helpers, and the sensor None-guards.
+coordinator midnight/event/unload helpers, and the sensor None-guards.
 """
 
 import sys
@@ -10,10 +10,13 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant.common import MockConfigEntry
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components"))
 
 from solsticehub import calculations as calc  # noqa: E402
+from solsticehub.const import DOMAIN  # noqa: E402
 
 
 # --------------------------------------------------------------------------- #
@@ -101,27 +104,46 @@ def test_chinese_after_last_term_of_year() -> None:
 # Coordinator helpers (all device types)
 # --------------------------------------------------------------------------- #
 
-COORDINATOR_MODULES = [
-    "solsticehub.coordinator",
-    "solsticehub.cross_quarter_coordinator",
-    "solsticehub.chinese_coordinator",
-]
-
-
-@pytest.mark.parametrize("module", COORDINATOR_MODULES)
-def test_time_until_midnight_minimum(module) -> None:
-    """Less than a minute to midnight falls back to a full day."""
-    mod = __import__(module, fromlist=["_calculate_time_until_midnight"])
-    with patch.object(mod, "dt_util") as mock_dt:
-        mock_dt.now.return_value = datetime(2026, 2, 15, 23, 59, 40)
-        assert mod._calculate_time_until_midnight() == timedelta(days=1)
-
-
 COORDINATOR_CLASSES = [
     ("solsticehub.coordinator", "SolsticeHubCoordinator"),
     ("solsticehub.cross_quarter_coordinator", "CrossQuarterCoordinator"),
     ("solsticehub.chinese_coordinator", "ChineseSolarTermsCoordinator"),
 ]
+ENTRY_DATA = {
+    "name": "Test",
+    "device_type": "four_seasons",
+    "hemisphere": "northern",
+    "mode": "astronomical",
+    "scope": "all_24",
+    "naming": "system",
+}
+
+
+@pytest.mark.parametrize("module,cls_name", COORDINATOR_CLASSES)
+async def test_coordinator_refreshes_at_local_midnight(
+    hass: HomeAssistant, module, cls_name
+) -> None:
+    """The daily refresh is a local 00:00:00 time-change listener, not an update_interval.
+
+    A coordinator update_interval may run up to a second early; at 23:59:59 the
+    data would still carry yesterday's date (issue #15).
+    """
+    mod = __import__(module, fromlist=[cls_name])
+    entry = MockConfigEntry(domain=DOMAIN, data=ENTRY_DATA)
+    entry.add_to_hass(hass)
+    with patch.object(mod, "async_track_time_change") as mock_track:
+        coord = getattr(mod, cls_name)(hass, entry)
+    mock_track.assert_called_once_with(
+        hass, coord._handle_midnight_update, hour=0, minute=0, second=0
+    )
+    assert coord.update_interval is None
+
+    coord.async_refresh = AsyncMock()
+    await coord._handle_midnight_update(datetime(2026, 6, 22, tzinfo=timezone.utc))
+    coord.async_refresh.assert_awaited_once()
+
+    coord.async_unload()
+    mock_track.return_value.assert_called_once()
 
 
 @pytest.mark.parametrize("module,cls_name", COORDINATOR_CLASSES)
@@ -143,8 +165,10 @@ def test_async_unload_cancels_listener(module, cls_name) -> None:
     cls = getattr(mod, cls_name)
     coord = cls.__new__(cls)
     unsub = MagicMock()
+    coord._unsub_midnight = MagicMock()
     coord._unsub_event = unsub
     coord.async_unload()
+    coord._unsub_midnight.assert_called_once()
     unsub.assert_called_once()
     assert coord._unsub_event is None
 

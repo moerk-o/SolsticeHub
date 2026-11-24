@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.event import async_track_point_in_time
+from homeassistant.helpers.event import (
+    async_track_point_in_time,
+    async_track_time_change,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -17,22 +20,6 @@ from .const import CONF_HEMISPHERE, CONF_MODE, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-
-def _calculate_time_until_midnight() -> timedelta:
-    """Calculate time until next local midnight.
-
-    Returns:
-        Timedelta until next midnight (minimum 1 minute to prevent rapid updates).
-    """
-    now = dt_util.now()  # Local time
-    next_midnight = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
-    time_until = next_midnight - now
-
-    # Ensure minimum interval of 1 minute to prevent rapid updates
-    if time_until < timedelta(minutes=1):
-        time_until = timedelta(days=1)
-
-    return time_until
 
 
 class SolsticeHubCoordinator(DataUpdateCoordinator[SeasonData]):
@@ -57,11 +44,18 @@ class SolsticeHubCoordinator(DataUpdateCoordinator[SeasonData]):
             _LOGGER,
             name=DOMAIN,
             config_entry=config_entry,
-            update_interval=_calculate_time_until_midnight(),
         )
         self.hemisphere: str = config_entry.data[CONF_HEMISPHERE]
         self.mode: str = config_entry.data[CONF_MODE]
         self._unsub_event: Callable[[], None] | None = None
+        # Refresh once a day at 00:00:00 local time. The time tracker follows
+        # the Home Assistant time zone (DST included) and never fires early,
+        # unlike a coordinator update_interval, which can run up to a second
+        # before the target and then kept the data on yesterday's date
+        # (issue #15).
+        self._unsub_midnight: Callable[[], None] = async_track_time_change(
+            hass, self._handle_midnight_update, hour=0, minute=0, second=0
+        )
 
     async def _async_update_data(self) -> SeasonData:
         """Fetch data from calculations.
@@ -72,16 +66,12 @@ class SolsticeHubCoordinator(DataUpdateCoordinator[SeasonData]):
         Returns:
             Dictionary containing all calculated season data.
         """
-        # Schedule next update for midnight
-        self.update_interval = _calculate_time_until_midnight()
-
         now = dt_util.utcnow()
         _LOGGER.debug(
-            "Updating solstice season data for %s (hemisphere=%s, mode=%s), next update in %s",
+            "Updating solstice season data for %s (hemisphere=%s, mode=%s)",
             self.config_entry.title,
             self.hemisphere,
             self.mode,
-            self.update_interval,
         )
 
         # Run calculation in executor as it may be CPU-intensive
@@ -132,8 +122,14 @@ class SolsticeHubCoordinator(DataUpdateCoordinator[SeasonData]):
         )
         await self.async_refresh()
 
+    async def _handle_midnight_update(self, _now: datetime) -> None:
+        """Refresh the data at local midnight, when the day counters change."""
+        _LOGGER.debug("Midnight refresh for %s", self.config_entry.title)
+        await self.async_refresh()
+
     def async_unload(self) -> None:
-        """Clean up event listener when coordinator is unloaded."""
+        """Cancel the midnight and event listeners when the entry unloads."""
+        self._unsub_midnight()
         if self._unsub_event:
             self._unsub_event()
             self._unsub_event = None

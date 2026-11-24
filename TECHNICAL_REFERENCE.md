@@ -206,11 +206,11 @@ custom_components/solsticehub/
 
 ### 5.3 DataUpdateCoordinator
 
-Each device type has its own coordinator. They share one pattern: update at
-local midnight (interval recomputed each run) and additionally schedule a
-one-shot update at the exact next change moment via `async_track_point_in_time`.
-Calculations run in the executor. `async_unload` cancels the pending event
-listener.
+Each device type has its own coordinator. They share one pattern: no
+`update_interval`; a daily refresh at 00:00:00 local time registered with
+`async_track_time_change`, plus a one-shot update at the exact next change
+moment via `async_track_point_in_time` (see §5.5). Calculations run in the
+executor. `async_unload` cancels both listeners.
 
 Each coordinator is constructed with its config entry and stored in
 `entry.runtime_data` (typed as `SolsticeHubConfigEntry` in `__init__.py`), so
@@ -241,6 +241,17 @@ Two kinds of events differ in what "when" means:
   00:00) they start at the first instant of that day. Before v2.1 they were
   taken as 00:00 UTC, so users outside UTC saw them switch at the wrong hour
   (issue #14).
+
+Day counters (`days_until`, `season_age`, `period_age`, `term_age`,
+`last_start`, the `solstice_today` trend) compare calendar dates in the Home
+Assistant time zone (`calculations.local_date`), never UTC dates. The
+coordinators refresh them once a day at 00:00:00 local time through
+`async_track_time_change`, which follows the time zone (DST included) and never
+fires early; a second refresh runs at the exact instant of the next event.
+Before v2.1 the daily refresh was a coordinator `update_interval`, which Home
+Assistant may run up to a second early. Once it had fired at 23:59:59 it stayed
+there every night, so all counters were computed with yesterday's date and
+lagged one day (issue #15).
 
 ### 5.6 Brands
 
@@ -426,7 +437,7 @@ changelog for the v2.x line; v1.x history is archived in RELEASENOTES_v1.md.
 
 | Doc version | Date | Change |
 |-------------|------|--------|
-| 2.3.0 | November 2026 | §5.5: fixed calendar dates start at local midnight, astronomical events stay exact UTC instants (issue #14) |
+| 2.3.0 | November 2026 | §5.5: fixed calendar dates start at local midnight, astronomical events stay exact UTC instants (issue #14); day counters on the local date, daily refresh via `async_track_time_change` (issue #15) |
 | 2.2.0 | November 2026 | §5.3: coordinators in `entry.runtime_data`, `PARALLEL_UPDATES`; §5.6: no logo; §5.8: manifest categories, minimum HA 2025.4 (angle state class for solar longitude) |
 | 2.1.1 | November 2026 | §5.9, §5.13: tests moved to the official `pytest-homeassistant` package (Python 3.14); ADR 5.13 still applies |
 | 2.1.0 | August 2026 | Naming styles: translation-key switching for Cross-Quarter/Chinese enum sensors (issue #10 fix) |

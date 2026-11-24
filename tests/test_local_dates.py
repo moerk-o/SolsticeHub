@@ -1,20 +1,20 @@
 """Dates follow the Home Assistant time zone, not UTC.
 
 Fixed calendar dates (meteorological seasons, traditional festivals) start at
-local midnight (issue #14), and day counters compare local calendar days
-(issue #15). Each case freezes a UTC instant and checks what the sensors report
-in a given time zone.
+local midnight (issue #14). Day counters compare local calendar days and are
+refreshed at 00:00:00 local time, never a second earlier (issue #15). Each case
+freezes a UTC instant and checks what the sensors report in a given time zone.
 """
 
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 from freezegun import freeze_time
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components"))
 
@@ -143,3 +143,35 @@ async def test_last_start_is_the_local_date(hass: HomeAssistant) -> None:
     entry = await _setup(hass, "America/New_York", ASTRO_NORTH, "2026-10-01 12:00:00+00:00")
     assert _state(hass, entry, "autumn_equinox").attributes["last_start"] == "2026-09-22"
 
+
+async def test_midnight_refresh_moves_the_day_counters(hass: HomeAssistant, freezer) -> None:
+    """Berlin, 4 Mar 2027 23:30 local: 16 days to the equinox. At 00:00:00 local it is 15.
+
+    The refresh must run at local midnight (23:00 UTC) and count from 5 Mar,
+    although the UTC date is still 4 Mar (issue #15).
+    """
+    freezer.move_to("2027-03-04 22:30:00+00:00")
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    entry = MockConfigEntry(domain=DOMAIN, data=ASTRO_NORTH, unique_id="astro n", version=1)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    before = _state(hass, entry, "spring_equinox")
+    assert before.attributes["days_until"] == 16
+
+    midnight = datetime(2027, 3, 4, 23, 0, 0, tzinfo=timezone.utc)  # 5 Mar 00:00:00 Berlin
+    freezer.move_to(midnight)
+    async_fire_time_changed(hass, midnight)
+    await hass.async_block_till_done()
+    after = _state(hass, entry, "spring_equinox")
+    assert after.attributes["days_until"] == 15
+    assert after.last_updated == midnight
+
+    # After unloading, the next midnight no longer refreshes anything
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    next_midnight = midnight + timedelta(days=1)
+    freezer.move_to(next_midnight)
+    async_fire_time_changed(hass, next_midnight)
+    await hass.async_block_till_done()
+    assert _state(hass, entry, "spring_equinox").state == "unavailable"
